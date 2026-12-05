@@ -55,39 +55,48 @@ CANDIDATES = (
     "faster within a year.",
 )
 
-# The submitted line: the drawdown-asymmetry case, tightened to fit
-# the gate and to face gold's own risk (a real-yield spike).
-ENTRY = (
-    "Gold: Bitcoin can halve in a liquidity shock within a year; "
-    "gold rarely does, and easing real yields support gold unless "
-    "yields spike."
+# The submitted line is assembled from three clauses so each part
+# can be checked on its own: the pick with its drawdown case, the
+# contrast with gold, and the yield condition that could break it.
+CLAUSES = (
+    "Gold: Bitcoin can halve in a liquidity shock within a year;",
+    "gold rarely does, and easing real yields support gold",
+    "unless yields spike.",
 )
 
+ENTRY = " ".join(CLAUSES)
+
 MAX_CHARS = 140
+MIN_CHARS = 1
 
 
-def validate(text):
-    """Check the assembled entry against the gate.
+def check_entry(text):
+    """Return the entry unchanged, or exit if it misses the gate.
 
-    The gate has two parts: the entry must carry actual words (not
-    just white space) and it must fit the 1-140 character window.
-    Both are checked against locals computed up front so the failure
-    messages can quote the exact length that tripped the limit.
+    A valid entry is a single line of 1-140 characters holding real
+    words. The checks run in order: blank text first, then the
+    length window, then the single-line rule.
     """
-    stripped = text.strip()
-    length = len(text)
-    if not stripped:
+    if not text.strip():
         raise SystemExit("entry must not be only white space")
-    if length < 1 or length > MAX_CHARS:
-        raise SystemExit("entry must be 1-140 characters, got %d" % length)
+    size = len(text)
+    if size < MIN_CHARS or size > MAX_CHARS:
+        raise SystemExit("entry must be 1-140 characters, got %d" % size)
+    if "\n" in text or "\r" in text:
+        raise SystemExit("entry must be a single line")
+    return text
+
+
+def write_entry(text):
+    """Write the checked entry to /output/entry.txt."""
+    os.makedirs("/output", exist_ok=True)
+    with open("/output/entry.txt", "w", encoding="utf-8", newline="") as handle:
+        handle.write(text)
 
 
 def main():
-    """Validate the entry, then write it to /output/entry.txt."""
-    validate(ENTRY)
-    os.makedirs("/output", exist_ok=True)
-    with open("/output/entry.txt", "w", encoding="utf-8", newline="") as handle:
-        handle.write(ENTRY)
+    """Assemble, check, and write the entry."""
+    write_entry(check_entry(ENTRY))
 
 
 if __name__ == "__main__":
